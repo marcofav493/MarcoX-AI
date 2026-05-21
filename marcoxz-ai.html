@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MarcoXz AI</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #12121a;
+    --surface2: #1a1a26;
+    --border: #2a2a3d;
+    --accent: #7c6aff;
+    --accent2: #ff6a9b;
+    --accent3: #6affda;
+    --text: #e8e8f0;
+    --text-muted: #6b6b8a;
+    --text-dim: #3a3a55;
+    --user-bubble: #1e1a3a;
+    --ai-bubble: #0f1a2e;
+    --radius: 16px;
+    --font-ui: 'Syne', sans-serif;
+    --font-code: 'JetBrains Mono', monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font-ui); background: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+  header { display: flex; align-items: center; justify-content: space-between; padding: 14px 24px; background: var(--surface); border-bottom: 1px solid var(--border); flex-shrink: 0; position: relative; z-index: 10; }
+  .logo { display: flex; align-items: center; gap: 10px; font-size: 1.25rem; font-weight: 800; letter-spacing: -0.5px; }
+  .logo-icon { width: 36px; height: 36px; background: linear-gradient(135deg, var(--accent), var(--accent2)); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1rem; box-shadow: 0 0 20px rgba(124,106,255,0.4); flex-shrink: 0; }
+  .logo span { color: var(--accent); }
+  .header-right { display: flex; align-items: center; gap: 10px; }
+  .badge { font-size: 0.65rem; font-weight: 700; letter-spacing: 1.5px; padding: 3px 10px; border-radius: 100px; background: linear-gradient(135deg, #4285f4, #34a853); color: #fff; text-transform: uppercase; }
+  .btn-new { background: var(--surface2); border: 1px solid var(--border); color: var(--text-muted); border-radius: 10px; padding: 7px 14px; font-family: var(--font-ui); font-size: 0.8rem; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+  .btn-new:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* API KEY SETUP */
+  .apikey-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 300; display: flex; align-items: center; justify-content: center; padding: 20px; backdrop-filter: blur(8px); }
+  .apikey-box { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 36px; max-width: 480px; width: 100%; }
+  .apikey-logo { width: 56px; height: 56px; background: linear-gradient(135deg, #4285f4, #34a853); border-radius: 16px; display: flex; align-items: center; justify-content: center; font-size: 1.6rem; margin-bottom: 20px; }
+  .apikey-box h2 { font-size: 1.4rem; font-weight: 800; margin-bottom: 8px; }
+  .apikey-box p { color: var(--text-muted); font-size: 0.88rem; line-height: 1.6; margin-bottom: 20px; }
+  .apikey-steps { background: var(--surface2); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 20px; }
+  .apikey-steps h4 { font-size: 0.75rem; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--text-dim); margin-bottom: 10px; }
+  .step { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 8px; font-size: 0.83rem; color: var(--text-muted); line-height: 1.4; }
+  .step-num { width: 20px; height: 20px; border-radius: 50%; background: linear-gradient(135deg, #4285f4, #34a853); color: #fff; font-size: 0.7rem; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px; }
+  .step a { color: #4285f4; text-decoration: none; }
+  .step a:hover { text-decoration: underline; }
+  .apikey-input-wrap { display: flex; gap: 8px; margin-bottom: 12px; }
+  #apikey-input { flex: 1; background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; color: var(--text); font-family: var(--font-code); font-size: 0.82rem; outline: none; transition: border-color 0.2s; }
+  #apikey-input:focus { border-color: #4285f4; }
+  #apikey-input::placeholder { color: var(--text-dim); }
+  .btn-save { background: linear-gradient(135deg, #4285f4, #34a853); border: none; border-radius: 10px; padding: 10px 20px; color: #fff; font-family: var(--font-ui); font-size: 0.85rem; font-weight: 700; cursor: pointer; transition: all 0.2s; white-space: nowrap; }
+  .btn-save:hover { opacity: 0.9; transform: scale(1.02); }
+  .apikey-note { font-size: 0.75rem; color: var(--text-dim); line-height: 1.5; }
+  .apikey-note a { color: var(--accent); text-decoration: none; }
+
+  .main { display: flex; flex: 1; overflow: hidden; }
+  .sidebar { width: 220px; background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; flex-shrink: 0; padding: 16px 12px; gap: 6px; overflow-y: auto; }
+  .sidebar-label { font-size: 0.65rem; font-weight: 700; letter-spacing: 2px; color: var(--text-dim); text-transform: uppercase; padding: 4px 8px 8px; }
+  .sidebar-item { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 10px; font-size: 0.82rem; font-weight: 500; color: var(--text-muted); cursor: pointer; transition: all 0.2s; border: 1px solid transparent; }
+  .sidebar-item:hover, .sidebar-item.active { background: var(--surface2); border-color: var(--border); color: var(--text); }
+  .sidebar-item.active { color: var(--accent); border-color: rgba(124,106,255,0.3); }
+  .sidebar-icon { font-size: 1rem; flex-shrink: 0; }
+  .sidebar-bottom { margin-top: auto; }
+
+  .chat-area { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+  .welcome { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; padding: 40px; overflow-y: auto; }
+  .welcome-logo { width: 72px; height: 72px; background: linear-gradient(135deg, var(--accent), var(--accent2)); border-radius: 20px; display: flex; align-items: center; justify-content: center; font-size: 2rem; box-shadow: 0 0 40px rgba(124,106,255,0.3); animation: pulse 3s ease infinite; }
+  @keyframes pulse { 0%,100%{box-shadow:0 0 40px rgba(124,106,255,0.3)} 50%{box-shadow:0 0 60px rgba(124,106,255,0.5)} }
+  .welcome h1 { font-size: 2rem; font-weight: 800; letter-spacing: -1px; text-align: center; }
+  .welcome h1 span { background: linear-gradient(135deg, var(--accent), var(--accent2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .welcome p { color: var(--text-muted); text-align: center; max-width: 420px; font-size: 0.95rem; line-height: 1.6; }
+  .powered { display: flex; align-items: center; gap: 6px; font-size: 0.75rem; color: var(--text-dim); background: var(--surface); border: 1px solid var(--border); padding: 5px 12px; border-radius: 100px; }
+  .powered span { color: #4285f4; font-weight: 700; }
+  .suggestions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; max-width: 560px; }
+  .suggestion-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; cursor: pointer; transition: all 0.2s; font-size: 0.83rem; color: var(--text-muted); line-height: 1.4; }
+  .suggestion-card:hover { border-color: var(--accent); color: var(--text); transform: translateY(-2px); }
+  .suggestion-icon { font-size: 1.2rem; margin-bottom: 6px; }
+  .suggestion-text { font-weight: 600; color: var(--text); font-size: 0.88rem; display: block; margin-bottom: 2px; }
+
+  .messages { flex: 1; overflow-y: auto; padding: 24px; display: flex; flex-direction: column; gap: 20px; scroll-behavior: smooth; }
+  .messages::-webkit-scrollbar { width: 5px; }
+  .messages::-webkit-scrollbar-thumb { background: var(--border); border-radius: 10px; }
+  .msg { display: flex; gap: 12px; animation: fadeUp 0.3s ease; }
+  @keyframes fadeUp { from{opacity:0;transform:translateY(12px)} to{opacity:1;transform:none} }
+  .msg.user { flex-direction: row-reverse; }
+  .avatar { width: 34px; height: 34px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 0.9rem; flex-shrink: 0; margin-top: 2px; }
+  .avatar.ai { background: linear-gradient(135deg, var(--accent), var(--accent2)); box-shadow: 0 0 16px rgba(124,106,255,0.3); }
+  .avatar.user { background: var(--surface2); border: 1px solid var(--border); }
+  .bubble-wrap { display: flex; flex-direction: column; gap: 6px; max-width: calc(100% - 46px); }
+  .msg.user .bubble-wrap { align-items: flex-end; }
+  .bubble { padding: 12px 16px; border-radius: var(--radius); font-size: 0.9rem; line-height: 1.65; word-break: break-word; }
+  .msg.ai .bubble { background: var(--ai-bubble); border: 1px solid var(--border); border-radius: 4px var(--radius) var(--radius) var(--radius); }
+  .msg.user .bubble { background: var(--user-bubble); border: 1px solid rgba(124,106,255,0.2); border-radius: var(--radius) 4px var(--radius) var(--radius); }
+
+  .code-wrap { background: #090912; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; margin: 8px 0; }
+  .code-header { display: flex; align-items: center; justify-content: space-between; padding: 8px 14px; background: var(--surface2); border-bottom: 1px solid var(--border); font-size: 0.75rem; color: var(--text-muted); }
+  .code-lang { color: var(--accent3); font-weight: 600; }
+  .code-actions { display: flex; gap: 8px; }
+  .code-btn { background: var(--surface); border: 1px solid var(--border); color: var(--text-muted); border-radius: 6px; padding: 3px 10px; font-size: 0.72rem; font-family: var(--font-ui); cursor: pointer; transition: all 0.2s; font-weight: 600; }
+  .code-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .code-btn.preview-btn { border-color: rgba(124,106,255,0.3); color: var(--accent); }
+  .code-btn.preview-btn:hover { background: rgba(124,106,255,0.1); }
+  .code-content { padding: 16px; font-size: 0.8rem; line-height: 1.7; overflow-x: auto; color: #c9d1d9; white-space: pre; font-family: var(--font-code); }
+  .kw { color: #ff79c6; } .fn { color: #50fa7b; } .str { color: #f1fa8c; } .cmt { color: #6272a4; font-style: italic; }
+
+  .preview-panel { position: fixed; top: 0; right: 0; width: 50%; height: 100%; background: var(--surface); border-left: 1px solid var(--border); z-index: 100; display: flex; flex-direction: column; transform: translateX(100%); transition: transform 0.35s cubic-bezier(0.16,1,0.3,1); }
+  .preview-panel.open { transform: translateX(0); }
+  .preview-header { display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; border-bottom: 1px solid var(--border); background: var(--surface2); flex-shrink: 0; }
+  .preview-title { font-size: 0.9rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .preview-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent3); box-shadow: 0 0 8px var(--accent3); animation: blink 2s ease infinite; }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.4} }
+  .preview-tabs { display: flex; gap: 4px; }
+  .preview-tab { font-size: 0.75rem; font-weight: 600; padding: 5px 12px; border-radius: 8px; cursor: pointer; background: transparent; border: 1px solid var(--border); color: var(--text-muted); font-family: var(--font-ui); transition: all 0.2s; }
+  .preview-tab.active, .preview-tab:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .preview-close { background: var(--surface); border: 1px solid var(--border); color: var(--text-muted); border-radius: 8px; width: 30px; height: 30px; cursor: pointer; font-size: 1rem; font-family: var(--font-ui); transition: all 0.2s; }
+  .preview-close:hover { border-color: var(--accent2); color: var(--accent2); }
+  .preview-body { flex: 1; overflow: hidden; }
+  .preview-iframe { width: 100%; height: 100%; border: none; background: #fff; }
+  .preview-structure { display: none; padding: 20px; overflow-y: auto; height: 100%; }
+  .preview-structure.active { display: block; }
+  .structure-title { font-size: 0.75rem; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--text-dim); margin-bottom: 12px; }
+  .tree-item { display: flex; align-items: flex-start; gap: 8px; padding: 7px 10px; border-radius: 8px; margin-bottom: 4px; border: 1px solid transparent; transition: all 0.15s; }
+  .tree-item:hover { background: var(--surface2); border-color: var(--border); }
+  .tree-icon { color: var(--accent); font-size: 0.85rem; flex-shrink: 0; margin-top: 1px; }
+  .tree-name { font-size: 0.82rem; font-weight: 600; color: var(--text); font-family: var(--font-code); }
+  .tree-desc { font-size: 0.75rem; color: var(--text-muted); margin-top: 1px; }
+  .tree-indent { margin-left: 16px; }
+  .quality-bar { margin-top: 20px; }
+  .quality-label { display: flex; justify-content: space-between; font-size: 0.78rem; color: var(--text-muted); margin-bottom: 6px; }
+  .quality-track { height: 6px; background: var(--surface2); border-radius: 10px; overflow: hidden; }
+  .quality-fill { height: 100%; border-radius: 10px; background: linear-gradient(90deg, var(--accent), var(--accent3)); transition: width 1s ease; }
+
+  .input-area { padding: 16px 24px 20px; border-top: 1px solid var(--border); background: var(--surface); flex-shrink: 0; }
+  .input-box { display: flex; align-items: flex-end; gap: 10px; background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px; transition: border-color 0.2s; }
+  .input-box:focus-within { border-color: rgba(124,106,255,0.4); box-shadow: 0 0 0 3px rgba(124,106,255,0.06); }
+  #chat-input { flex: 1; background: transparent; border: none; outline: none; color: var(--text); font-family: var(--font-ui); font-size: 0.9rem; resize: none; min-height: 24px; max-height: 160px; line-height: 1.5; padding: 2px 0; }
+  #chat-input::placeholder { color: var(--text-dim); }
+  .send-btn { width: 36px; height: 36px; background: linear-gradient(135deg, var(--accent), var(--accent2)); border: none; border-radius: 10px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 1rem; transition: all 0.2s; flex-shrink: 0; }
+  .send-btn:hover { transform: scale(1.05); box-shadow: 0 0 16px rgba(124,106,255,0.4); }
+  .send-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+  .input-hint { text-align: center; font-size: 0.72rem; color: var(--text-dim); margin-top: 10px; }
+
+  .typing-dots { display: flex; gap: 4px; align-items: center; padding: 6px 0; }
+  .typing-dots span { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); animation: bounce 1.2s ease infinite; }
+  .typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+  .typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes bounce { 0%,80%,100%{transform:translateY(0)} 40%{transform:translateY(-8px)} }
+
+  .toast { position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%) translateY(20px); background: var(--surface2); border: 1px solid var(--border); padding: 8px 18px; border-radius: 100px; font-size: 0.8rem; color: var(--text-muted); opacity: 0; transition: all 0.3s; pointer-events: none; z-index: 200; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  @media (max-width: 640px) { .sidebar { display: none; } .preview-panel { width: 100%; } .suggestions { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<!-- API KEY OVERLAY -->
+<div class="apikey-overlay" id="apikey-overlay">
+  <div class="apikey-box">
+    <div class="apikey-logo">🔑</div>
+    <h2>Masukkan Gemini API Key</h2>
+    <p>MarcoXz AI menggunakan <strong style="color:#4285f4">Google Gemini</strong> yang <strong style="color:#34a853">GRATIS</strong>. Masukkan API key kamu untuk mulai.</p>
+    <div class="apikey-steps">
+      <h4>Cara dapat API Key Gratis</h4>
+      <div class="step"><div class="step-num">1</div><div>Buka <a href="https://aistudio.google.com/app/apikey" target="_blank">aistudio.google.com/app/apikey</a></div></div>
+      <div class="step"><div class="step-num">2</div><div>Login dengan akun Google kamu</div></div>
+      <div class="step"><div class="step-num">3</div><div>Klik <strong>"Create API Key"</strong></div></div>
+      <div class="step"><div class="step-num">4</div><div>Copy key-nya dan paste di bawah</div></div>
+    </div>
+    <div class="apikey-input-wrap">
+      <input type="password" id="apikey-input" placeholder="AIzaSy..." />
+      <button class="btn-save" onclick="saveApiKey()">Simpan &amp; Mulai</button>
+    </div>
+    <div class="apikey-note">🔒 API key disimpan hanya di browser kamu (localStorage), tidak dikirim ke server manapun selain Google.</div>
+  </div>
+</div>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">🧠</div>
+    Marco<span>Xz</span> AI
+  </div>
+  <div class="header-right">
+    <div class="badge">Gemini Free</div>
+    <button class="btn-new" onclick="newChat()">+ Chat Baru</button>
+    <button class="btn-new" onclick="changeKey()" style="font-size:0.75rem">🔑 Ganti Key</button>
+  </div>
+</header>
+
+<div class="main">
+  <aside class="sidebar">
+    <div class="sidebar-label">Menu</div>
+    <div class="sidebar-item active" onclick="setMode('chat',this)"><span class="sidebar-icon">💬</span> Chat AI</div>
+    <div class="sidebar-item" onclick="setMode('code',this)"><span class="sidebar-icon">💻</span> Coding</div>
+    <div class="sidebar-item" onclick="setMode('web',this)"><span class="sidebar-icon">🌐</span> Buat Website</div>
+    <div class="sidebar-item" onclick="setMode('app',this)"><span class="sidebar-icon">📱</span> Buat App</div>
+    <div class="sidebar-item" onclick="setMode('math',this)"><span class="sidebar-icon">🔢</span> Matematika</div>
+    <div class="sidebar-item" onclick="setMode('write',this)"><span class="sidebar-icon">✍️</span> Menulis</div>
+    <div class="sidebar-item" onclick="setMode('analyze',this)"><span class="sidebar-icon">🔍</span> Analisis</div>
+    <div class="sidebar-bottom">
+      <div class="sidebar-label">Akun</div>
+      <div class="sidebar-item" onclick="changeKey()"><span class="sidebar-icon">🔑</span> Ganti API Key</div>
+    </div>
+  </aside>
+
+  <div class="chat-area">
+    <div class="welcome" id="welcome">
+      <div class="welcome-logo">🧠</div>
+      <h1>Halo! Saya <span>MarcoXz AI</span></h1>
+      <p>AI serba bisa — coding, tanya jawab, buat website & app dengan preview langsung, matematika, menulis, dan masih banyak lagi.</p>
+      <div class="powered">⚡ Powered by <span>Google Gemini</span> &nbsp;•&nbsp; Gratis!</div>
+      <div class="suggestions">
+        <div class="suggestion-card" onclick="sendSuggestion('Buatkan website landing page untuk produk teknologi yang modern dan menarik')">
+          <div class="suggestion-icon">🌐</div>
+          <span class="suggestion-text">Buat Landing Page</span>
+          Website produk teknologi modern
+        </div>
+        <div class="suggestion-card" onclick="sendSuggestion('Buatkan aplikasi todo list dengan HTML CSS JS yang lengkap dan interaktif')">
+          <div class="suggestion-icon">📱</div>
+          <span class="suggestion-text">Buat Todo App</span>
+          Aplikasi manajemen tugas
+        </div>
+        <div class="suggestion-card" onclick="sendSuggestion('Jelaskan cara kerja algoritma bubble sort dengan contoh kode Python')">
+          <div class="suggestion-icon">🔢</div>
+          <span class="suggestion-text">Belajar Algoritma</span>
+          Sorting & Data Structure
+        </div>
+        <div class="suggestion-card" onclick="sendSuggestion('Buatkan kode Python untuk web scraping sederhana dengan BeautifulSoup')">
+          <div class="suggestion-icon">🐍</div>
+          <span class="suggestion-text">Python Coding</span>
+          Script web scraping
+        </div>
+      </div>
+    </div>
+    <div class="messages" id="messages" style="display:none"></div>
+    <div class="input-area">
+      <div class="input-box">
+        <textarea id="chat-input" placeholder="Tanya apa saja... coding, website, matematika, atau apapun!" rows="1"
+          onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+        <button class="send-btn" id="send-btn" onclick="sendMessage()">➤</button>
+      </div>
+      <div class="input-hint">MarcoXz AI • Gemini Free • Preview website/app langsung • Enter kirim, Shift+Enter baris baru</div>
+    </div>
+  </div>
+</div>
+
+<!-- PREVIEW PANEL -->
+<div class="preview-panel" id="preview-panel">
+  <div class="preview-header">
+    <div class="preview-title"><div class="preview-dot"></div>Preview Live</div>
+    <div class="preview-tabs">
+      <button class="preview-tab active" onclick="switchTab('render')" id="tab-render">🖥️ Render</button>
+      <button class="preview-tab" onclick="switchTab('structure')" id="tab-structure">🗂️ Struktur</button>
+    </div>
+    <button class="preview-close" onclick="closePreview()">✕</button>
+  </div>
+  <div class="preview-body">
+    <iframe class="preview-iframe" id="preview-iframe"></iframe>
+    <div class="preview-structure" id="preview-structure"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── GEMINI CONFIG ──
+const GEMINI_MODEL = 'gemini-2.0-flash';
+let apiKey = localStorage.getItem('marcoxz_gemini_key') || '';
+let conversationHistory = [];
+let currentMode = 'chat';
+let isLoading = false;
+
+// Show overlay if no key
+if (apiKey) document.getElementById('apikey-overlay').style.display = 'none';
+
+function saveApiKey() {
+  const val = document.getElementById('apikey-input').value.trim();
+  if (!val.startsWith('AIza')) {
+    showToast('API key tidak valid. Harus diawali AIza...');
+    return;
+  }
+  apiKey = val;
+  localStorage.setItem('marcoxz_gemini_key', apiKey);
+  document.getElementById('apikey-overlay').style.display = 'none';
+  showToast('API key tersimpan! ✓');
+}
+
+function changeKey() {
+  document.getElementById('apikey-input').value = '';
+  document.getElementById('apikey-overlay').style.display = 'flex';
+}
+
+// Allow Enter in apikey input
+document.getElementById('apikey-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') saveApiKey();
+});
+
+// ── SYSTEM PROMPTS ──
+const systemPrompts = {
+  chat: `Kamu adalah MarcoXz AI, asisten AI serba bisa yang sangat cerdas, ramah, dan helpful. Kamu bisa membantu dalam semua bidang: coding, matematika, sains, sejarah, bahasa, menulis, analisis, dan lain-lain. Jawab dalam Bahasa Indonesia kecuali user meminta bahasa lain. Gunakan format yang rapi. Jika memberikan kode, selalu wrap dalam blok kode dengan bahasa yang tepat (contoh: \`\`\`html ... \`\`\`).`,
+  code: `Kamu adalah MarcoXz AI, expert programmer yang menguasai semua bahasa pemrograman. Berikan kode yang bersih, efisien, dan well-commented. Selalu jelaskan apa yang dilakukan kode. Jawab dalam Bahasa Indonesia. Wrap semua kode dalam blok kode dengan bahasa yang tepat.`,
+  web: `Kamu adalah MarcoXz AI, web developer expert. Ketika diminta membuat website, berikan kode HTML lengkap dalam SATU blok \`\`\`html yang berisi HTML, CSS (dalam tag style), dan JavaScript (dalam tag script). Kode harus langsung bisa dijalankan. Buat tampilan yang modern, menarik, dan responsive. Jawab dalam Bahasa Indonesia.`,
+  app: `Kamu adalah MarcoXz AI, app developer expert. Buat aplikasi web fungsional dalam satu blok \`\`\`html yang berisi HTML, CSS, dan JavaScript. Pastikan aplikasi benar-benar berfungsi dan interaktif. Jawab dalam Bahasa Indonesia.`,
+  math: `Kamu adalah MarcoXz AI, expert matematika dan sains. Jelaskan step-by-step, gunakan contoh nyata, dan berikan solusi yang mudah dipahami. Jawab dalam Bahasa Indonesia.`,
+  write: `Kamu adalah MarcoXz AI, penulis dan editor profesional. Bantu menulis konten yang menarik dan sesuai konteks. Jawab dalam Bahasa Indonesia.`,
+  analyze: `Kamu adalah MarcoXz AI, analis expert. Berikan analisis mendalam dan kesimpulan yang actionable. Jawab dalam Bahasa Indonesia.`,
+};
+const modeNames = {chat:'Chat AI',code:'Coding',web:'Buat Website',app:'Buat App',math:'Matematika',write:'Menulis',analyze:'Analisis'};
+
+function setMode(mode, el) {
+  currentMode = mode;
+  document.querySelectorAll('.sidebar-item').forEach(i => i.classList.remove('active'));
+  if (el) el.classList.add('active');
+  showToast('Mode: ' + modeNames[mode]);
+}
+
+// ── SEND MESSAGE (Gemini API) ──
+async function sendMessage(text) {
+  if (!apiKey) { changeKey(); return; }
+  const input = document.getElementById('chat-input');
+  const msg = (text || input.value).trim();
+  if (!msg || isLoading) return;
+
+  showMessages();
+  appendMessage('user', msg);
+  if (!text) { input.value = ''; autoResize(input); }
+
+  // Build Gemini contents array
+  conversationHistory.push({ role: 'user', parts: [{ text: msg }] });
+  setLoading(true);
+  const typingId = appendTyping();
+
+  try {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`;
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        system_instruction: { parts: [{ text: systemPrompts[currentMode] }] },
+        contents: conversationHistory,
+        generationConfig: { maxOutputTokens: 4096, temperature: 0.7 }
+      })
+    });
+
+    const data = await res.json();
+    removeTyping(typingId);
+
+    if (data.error) throw new Error(data.error.message);
+
+    const reply = data.candidates[0].content.parts[0].text;
+    conversationHistory.push({ role: 'model', parts: [{ text: reply }] });
+    appendMessage('ai', reply);
+  } catch (err) {
+    removeTyping(typingId);
+    let errMsg = err.message;
+    if (errMsg.includes('API_KEY_INVALID') || errMsg.includes('400')) {
+      errMsg = 'API key tidak valid. Klik "Ganti Key" untuk memasukkan key yang benar.';
+    }
+    appendMessage('ai', '❌ Error: ' + errMsg);
+  }
+  setLoading(false);
+}
+
+function sendSuggestion(text) { sendMessage(text); }
+
+function showMessages() {
+  document.getElementById('welcome').style.display = 'none';
+  document.getElementById('messages').style.display = 'flex';
+}
+
+// ── RENDER ──
+function appendMessage(role, content) {
+  const container = document.getElementById('messages');
+  const div = document.createElement('div');
+  div.className = 'msg ' + role;
+  const avatar = document.createElement('div');
+  avatar.className = 'avatar ' + role;
+  avatar.textContent = role === 'ai' ? '🧠' : '👤';
+  const bw = document.createElement('div');
+  bw.className = 'bubble-wrap';
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble';
+  bubble.innerHTML = renderContent(content);
+  bw.appendChild(bubble);
+  div.appendChild(avatar);
+  div.appendChild(bw);
+  container.appendChild(div);
+  container.scrollTop = container.scrollHeight;
+}
+
+function renderContent(text) {
+  const parts = text.split(/(```[\s\S]*?```)/g);
+  let html = '';
+  parts.forEach(part => {
+    if (part.startsWith('```')) {
+      const lines = part.slice(3, -3).split('\n');
+      const lang = lines[0].trim() || 'code';
+      const code = lines.slice(1).join('\n');
+      html += renderCodeBlock(code, lang);
+    } else {
+      html += formatText(part);
+    }
+  });
+  return html;
+}
+
+function formatText(t) {
+  return t
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>')
+    .replace(/\*(.+?)\*/g,'<em>$1</em>')
+    .replace(/`([^`]+)`/g,'<code style="background:#1a1a2e;padding:1px 6px;border-radius:4px;font-family:var(--font-code);font-size:0.85em;color:var(--accent3)">$1</code>')
+    .replace(/\n/g,'<br>');
+}
+
+function renderCodeBlock(code, lang) {
+  const isWeb = ['html','css','javascript','js'].includes(lang.toLowerCase());
+  const id = 'c_' + Math.random().toString(36).slice(2,8);
+  const enc = btoa(unescape(encodeURIComponent(code)));
+  return `<div class="code-wrap">
+    <div class="code-header">
+      <span class="code-lang">${lang.toUpperCase()}</span>
+      <div class="code-actions">
+        ${isWeb ? `<button class="code-btn preview-btn" onclick="openPreview('${enc}','${lang}')">🖥️ Preview</button>` : ''}
+        <button class="code-btn" onclick="copyCode('${id}')">📋 Salin</button>
+      </div>
+    </div>
+    <div class="code-content" id="${id}">${highlightCode(code, lang)}</div>
+  </div>`;
+}
+
+function highlightCode(code, lang) {
+  let s = code.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  if (['js','javascript','python','py'].includes(lang.toLowerCase())) {
+    ['function','const','let','var','return','if','else','for','while','class','import','from','export','async','await','def','print','True','False','None','new','this'].forEach(kw => {
+      s = s.replace(new RegExp('\\b('+kw+')\\b','g'),'<span class="kw">$1</span>');
+    });
+    s = s.replace(/(\/\/[^\n]*)/g,'<span class="cmt">$1</span>');
+    s = s.replace(/(#[^\n]*)/g,'<span class="cmt">$1</span>');
+    s = s.replace(/("([^"\\]|\\.)*"|'([^'\\]|\\.)*')/g,'<span class="str">$1</span>');
+  }
+  return s;
+}
+
+function copyCode(id) {
+  const el = document.getElementById(id);
+  if (el) navigator.clipboard.writeText(el.innerText).then(() => showToast('Kode disalin! ✓'));
+}
+
+// ── PREVIEW ──
+function openPreview(enc, lang) {
+  let code = decodeURIComponent(escape(atob(enc)));
+  let html = code;
+  if (lang.toLowerCase() === 'css') html = '<!DOCTYPE html><html><head><style>'+code+'</style></head><body></body></html>';
+  else if (['js','javascript'].includes(lang.toLowerCase())) html = '<!DOCTYPE html><html><body><script>'+code+'<\/script></body></html>';
+  document.getElementById('preview-iframe').srcdoc = html;
+  document.getElementById('preview-panel').classList.add('open');
+  buildStructure(html);
+  switchTab('render');
+}
+
+function closePreview() { document.getElementById('preview-panel').classList.remove('open'); }
+
+function switchTab(tab) {
+  const iframe = document.getElementById('preview-iframe');
+  const structure = document.getElementById('preview-structure');
+  document.getElementById('tab-render').classList.toggle('active', tab==='render');
+  document.getElementById('tab-structure').classList.toggle('active', tab==='structure');
+  iframe.style.display = tab==='render' ? 'block' : 'none';
+  tab==='structure' ? structure.classList.add('active') : structure.classList.remove('active');
+}
+
+function buildStructure(html) {
+  const container = document.getElementById('preview-structure');
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  const has = s => !!doc.querySelector(s);
+  const count = s => doc.querySelectorAll(s).length;
+  const hasHead=has('head'),hasBody=has('body'),hasStyle=has('style'),hasScript=has('script');
+  const imgs=count('img'),lnks=count('a'),frms=count('form'),hdgs=count('h1,h2,h3,h4,h5,h6');
+  const divs=count('div'),sems=count('section,article,main,header,footer,nav');
+  let score=0;
+  if(hasHead)score+=10;if(hasBody)score+=10;if(hasStyle)score+=25;
+  if(hasScript)score+=15;if(sems>0)score+=20;if(hdgs>0)score+=10;
+  if(lnks>0)score+=5;if(frms>0)score+=5;
+  const q=Math.min(100,score);
+  const ql=q>=80?'✅ Sangat Baik':q>=60?'⚠️ Cukup Baik':'❌ Perlu Perbaikan';
+  const qc=q>=80?'var(--accent3)':q>=60?'#f1fa8c':'var(--accent2)';
+  const qi=q>=80?'Struktur HTML sangat baik! Menggunakan semantic HTML dan styling yang proper.':q>=60?'Struktur cukup baik. Pertimbangkan menambah elemen semantik untuk SEO lebih baik.':'Struktur perlu diperbaiki. Tambahkan head, style, dan elemen semantik.';
+  container.innerHTML = `
+    <div class="structure-title">🗂️ Struktur HTML</div>
+    <div class="tree-item"><div class="tree-icon">📄</div><div><div class="tree-name">&lt;html&gt;</div><div class="tree-desc">Root element dokumen</div></div></div>
+    ${hasHead?`<div class="tree-indent">
+      <div class="tree-item"><div class="tree-icon">🧩</div><div><div class="tree-name">&lt;head&gt;</div><div class="tree-desc">Meta, title, stylesheet</div></div></div>
+      ${hasStyle?`<div class="tree-indent"><div class="tree-item"><div class="tree-icon" style="color:var(--accent2)">🎨</div><div><div class="tree-name">&lt;style&gt;</div><div class="tree-desc">CSS styling ditemukan</div></div></div></div>`:''}
+    </div>`:''}
+    ${hasBody?`<div class="tree-indent">
+      <div class="tree-item"><div class="tree-icon">📦</div><div><div class="tree-name">&lt;body&gt;</div><div class="tree-desc">Konten utama halaman</div></div></div>
+      <div class="tree-indent">
+        ${sems>0?`<div class="tree-item"><div class="tree-icon" style="color:var(--accent3)">📐</div><div><div class="tree-name">Semantic HTML</div><div class="tree-desc">${sems} elemen semantik</div></div></div>`:''}
+        ${divs>0?`<div class="tree-item"><div class="tree-icon">🔲</div><div><div class="tree-name">&lt;div&gt; Containers</div><div class="tree-desc">${divs} div</div></div></div>`:''}
+        ${hdgs>0?`<div class="tree-item"><div class="tree-icon">📝</div><div><div class="tree-name">Headings</div><div class="tree-desc">${hdgs} heading (h1-h6)</div></div></div>`:''}
+        ${imgs>0?`<div class="tree-item"><div class="tree-icon">🖼️</div><div><div class="tree-name">Images</div><div class="tree-desc">${imgs} gambar</div></div></div>`:''}
+        ${lnks>0?`<div class="tree-item"><div class="tree-icon">🔗</div><div><div class="tree-name">Links</div><div class="tree-desc">${lnks} tautan</div></div></div>`:''}
+        ${frms>0?`<div class="tree-item"><div class="tree-icon">📋</div><div><div class="tree-name">Forms</div><div class="tree-desc">${frms} form input</div></div></div>`:''}
+        ${hasScript?`<div class="tree-item"><div class="tree-icon" style="color:#f1fa8c">⚡</div><div><div class="tree-name">&lt;script&gt;</div><div class="tree-desc">JavaScript interaktif</div></div></div>`:''}
+      </div>
+    </div>`:''}
+    <div class="quality-bar">
+      <div class="quality-label"><span>Kualitas Struktur</span><span style="color:${qc};font-weight:700">${ql} (${q}%)</span></div>
+      <div class="quality-track"><div class="quality-fill" style="width:${q}%"></div></div>
+    </div>
+    <div style="margin-top:16px;padding:12px;background:var(--surface2);border-radius:10px;border:1px solid var(--border)">
+      <div style="font-size:0.75rem;font-weight:700;color:var(--text-dim);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px">Ringkasan</div>
+      <div style="font-size:0.8rem;color:var(--text-muted);line-height:1.6">${qi}</div>
+    </div>`;
+}
+
+// ── TYPING ──
+let tc = 0;
+function appendTyping() {
+  const id = 'typing_' + (++tc);
+  const container = document.getElementById('messages');
+  const div = document.createElement('div');
+  div.className = 'msg ai'; div.id = id;
+  div.innerHTML = `<div class="avatar ai">🧠</div><div class="bubble-wrap"><div class="bubble"><div class="typing-dots"><span></span><span></span><span></span></div></div></div>`;
+  container.appendChild(div);
+  container.scrollTop = container.scrollHeight;
+  return id;
+}
+function removeTyping(id) { const el=document.getElementById(id); if(el) el.remove(); }
+
+// ── UTIL ──
+function setLoading(v) { isLoading=v; document.getElementById('send-btn').disabled=v; }
+function handleKey(e) { if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMessage();} }
+function autoResize(el) { el.style.height='auto'; el.style.height=Math.min(el.scrollHeight,160)+'px'; }
+function newChat() {
+  conversationHistory=[];
+  document.getElementById('messages').innerHTML='';
+  document.getElementById('messages').style.display='none';
+  document.getElementById('welcome').style.display='flex';
+  closePreview(); showToast('Chat baru dimulai ✓');
+}
+function showToast(msg) {
+  const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2500);
+}
+document.getElementById('chat-input').focus();
+</script>
+</body>
+</html>
